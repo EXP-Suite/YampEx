@@ -731,7 +731,7 @@ footer strong{color:var(--text-dim);font-weight:700;letter-spacing:.02em;}
     <input type="password" id="loginSenha" placeholder="senha de acesso" autocomplete="current-password">
     <button class="btn" id="loginEntrar" onclick="Auth.entrar()">Entrar</button>
     <div class="login-erro" id="loginErro"></div>
-    <div class="login-versao versao-html">Versão 2.7.0</div>
+    <div class="login-versao versao-html">Versão 2.7.1</div>
     <div class="login-rodape">
       <label><input type="checkbox" id="loginLembrar" checked> manter conectado neste computador</label>
       <button type="button" onclick="UI.openConfig()">⚙ URL do servidor</button>
@@ -1442,7 +1442,7 @@ footer strong{color:var(--text-dim);font-weight:700;letter-spacing:.02em;}
 <footer>
   <strong>Yampex</strong> · Gestão Financeira — Explosão Alimentos<br>
   <span>Conciliação bancária, previsões e análise de resultado. Dados armazenados na sua Planilha Google via Apps Script.</span><br>
-  <span class="versao-html" id="rodapeVersao" title="Versão do Yampex (arquivo Yampex_2.7.0.html)">Versão 2.7.0</span>
+  <span class="versao-html" id="rodapeVersao" title="Versão do Yampex (arquivo Yampex_2.7.1.html)">Versão 2.7.1</span>
 </footer>
 
 <div class="toast-wrap" id="toastWrap"></div>
@@ -3924,6 +3924,12 @@ Conciliacao.salvarTransferencia = function () {
     payload: { chaveUnica: t.chaveUnica, contaRelacionada },
     aoConcluir(res) {
       Cache.agendar();
+      // linhas "fantasma" duplicadas que o servidor apagou (a linha real do extrato as substitui)
+      [res && res.fantasmaRemovida, res && res.espelho && res.espelho.fantasmaRemovida].forEach(ch => {
+        if (!ch) return;
+        const ix = State.transacoes.findIndex(x => x.chaveUnica === ch);
+        if (ix !== -1) State.transacoes.splice(ix, 1);
+      });
       // se o servidor encontrou ou criou a ponta espelho na outra conta, já reflete aqui também —
       // assim, quando o usuário for conciliar aquela conta, a transferência já está lá.
       const esp = res && res.espelho;
@@ -6768,18 +6774,9 @@ const Transferencias = {
     if (!valorAbs || isNaN(valorAbs)) { toast('Informe o valor.', 'err'); return; }
     try {
       const res = await Api.post('criarTransferencia', { contaOrigem, contaDestino, data, valor: valorAbs, descricao });
-      const descFinal = descricao || 'Transferência entre contas';
-      const agora = new Date().toISOString();
-      State.transacoes.push({
-        chaveUnica: res.chaveOrigem, conta: contaOrigem, data, descricao: descFinal, memo: '',
-        valor: -valorAbs, tipo: 'D', fitid: '', codigo: '', status: 'Transferencia', regraAplicada: '',
-        conciliadoEm: agora, contaRelacionada: contaDestino, previsaoId: '', observacao: ''
-      });
-      State.transacoes.push({
-        chaveUnica: res.chaveDestino, conta: contaDestino, data, descricao: descFinal, memo: '',
-        valor: valorAbs, tipo: 'C', fitid: '', codigo: '', status: 'Transferencia', regraAplicada: '',
-        conciliadoEm: agora, contaRelacionada: contaOrigem, previsaoId: '', observacao: ''
-      });
+      // o servidor liga a transferência às linhas reais do extrato quando elas já existem —
+      // por isso recarrega do servidor em vez de supor as duas linhas.
+      await App.recarregarTransacoes();
       document.getElementById('transfValor').value = '';
       document.getElementById('transfDescricao').value = '';
       Cache.agendar();
