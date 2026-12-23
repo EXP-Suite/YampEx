@@ -731,7 +731,7 @@ footer strong{color:var(--text-dim);font-weight:700;letter-spacing:.02em;}
     <input type="password" id="loginSenha" placeholder="senha de acesso" autocomplete="current-password">
     <button class="btn" id="loginEntrar" onclick="Auth.entrar()">Entrar</button>
     <div class="login-erro" id="loginErro"></div>
-    <div class="login-versao versao-html">Versão 2.8.0</div>
+    <div class="login-versao versao-html">Versão 2.8.1</div>
     <div class="login-rodape">
       <label><input type="checkbox" id="loginLembrar" checked> manter conectado neste computador</label>
       <button type="button" onclick="UI.openConfig()">⚙ URL do servidor</button>
@@ -1461,7 +1461,7 @@ footer strong{color:var(--text-dim);font-weight:700;letter-spacing:.02em;}
 <footer>
   <strong>Yampex</strong> · Gestão Financeira — Explosão Alimentos<br>
   <span>Conciliação bancária, previsões e análise de resultado. Dados armazenados na sua Planilha Google via Apps Script.</span><br>
-  <span class="versao-html" id="rodapeVersao" title="Versão do Yampex (arquivo Yampex_2.8.0.html)">Versão 2.8.0</span>
+  <span class="versao-html" id="rodapeVersao" title="Versão do Yampex (arquivo Yampex_2.8.1.html)">Versão 2.8.1</span>
 </footer>
 
 <div class="toast-wrap" id="toastWrap"></div>
@@ -5615,13 +5615,23 @@ const FinHistUI = {
     sel.value = State.contas.some(c => c.contaId === atual) ? atual : '';
   },
 
-  // quantos financiamentos já cadastrados correspondem a este item (mesma conta, valor até 12% e palavras do nome/padrão)
-  cadastrados(g) {
-    const v = g.valorAtual;
-    const dTk = FinHist.tokens(g.ultimo.descricao);
-    return State.financiamentos.filter(f => f.ativo !== false && f.conta === g.conta && f.valorParcela
-      && Math.abs(f.valorParcela - v) <= v * 0.12 + 0.01
-      && (() => { const ft = FinHist.tokens(f.padrao || f.nome); return ft.length && ft.every(x => dTk.includes(x)); })()).length;
+  // Marca em cada item quantos financiamentos já cadastrados correspondem a ele. Cada financiamento
+  // conta para UM item só: o de valor mais próximo (senão, com dois consórcios de valor parecido,
+  // cadastrar um fazia o outro sumir da lista).
+  marcarCadastrados(itens) {
+    itens.forEach(g => { g.cad = 0; g._tk = FinHist.tokens(g.ultimo.descricao); });
+    State.financiamentos.forEach(f => {
+      if (f.ativo === false || !f.valorParcela) return;
+      const ft = FinHist.tokens(f.padrao || f.nome);
+      if (!ft.length) return;
+      let melhor = null, menor = Infinity;
+      itens.forEach(g => {
+        if (g.conta !== f.conta || !ft.every(x => g._tk.includes(x))) return;
+        const d = Math.abs(f.valorParcela - g.valorAtual) / g.valorAtual;
+        if (d <= 0.15 && d < menor) { menor = d; melhor = g; }
+      });
+      if (melhor) melhor.cad++;
+    });
   },
 
   // palavras da busca: texto (todas precisam aparecer) e números (valor do contrato)
@@ -5652,7 +5662,8 @@ const FinHistUI = {
     // "em andamento": pagou no último mês ou no anterior ao último mês com movimento daquela conta
     const ultimoMesConta = {};
     State.transacoes.forEach(t => { if (t.data) { const m = FinHist.mesIdx(t.data); if (!(ultimoMesConta[t.conta] >= m)) ultimoMesConta[t.conta] = m; } });
-    gs.forEach(g => { g.ativo = FinHist.mesIdx(g.ultimo.data) >= (ultimoMesConta[g.conta] || 0) - 1; g.cad = this.cadastrados(g); });
+    gs.forEach(g => { g.ativo = FinHist.mesIdx(g.ultimo.data) >= (ultimoMesConta[g.conta] || 0) - 1; });
+    this.marcarCadastrados(gs);
     if (so) gs = gs.filter(g => g.meses >= 3 && g.estavel);
     if (cat) gs = gs.filter(g => g.categoria === cat);
     if (soAtivos) gs = gs.filter(g => g.ativo);
