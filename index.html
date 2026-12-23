@@ -731,7 +731,7 @@ footer strong{color:var(--text-dim);font-weight:700;letter-spacing:.02em;}
     <input type="password" id="loginSenha" placeholder="senha de acesso" autocomplete="current-password">
     <button class="btn" id="loginEntrar" onclick="Auth.entrar()">Entrar</button>
     <div class="login-erro" id="loginErro"></div>
-    <div class="login-versao versao-html">Versão 2.7.1</div>
+    <div class="login-versao versao-html">Versão 2.8.0</div>
     <div class="login-rodape">
       <label><input type="checkbox" id="loginLembrar" checked> manter conectado neste computador</label>
       <button type="button" onclick="UI.openConfig()">⚙ URL do servidor</button>
@@ -1196,14 +1196,27 @@ footer strong{color:var(--text-dim);font-weight:700;letter-spacing:.02em;}
     <div class="panel">
       <h2>Cadastrar a partir do extrato</h2>
       <p class="muted" style="margin-top:-6px;font-size:12.5px;">
-        Não precisa digitar nada: o sistema lista as saídas que se repetem no seu histórico. Clique em
-        <strong>Cadastrar</strong> na do financiamento, diga <strong>qual parcela</strong> é aquele lançamento e
-        <strong>quantas parcelas</strong> tem no total — as anteriores e as próximas são calculadas sozinhas.
+        O sistema lista as saídas que se repetem no seu histórico, <strong>separando cada contrato</strong>: seis
+        consórcios de R$ 673,26 aparecem como <strong>"6 × R$ 673,26"</strong> e são cadastrados de uma vez.
+        Clique em <strong>Cadastrar</strong>, confirme qual parcela é e o total — as anteriores e as próximas são
+        calculadas sozinhas. Quando o extrato traz "03/48" na descrição, o sistema já preenche isso.
       </p>
       <div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end;">
         <div class="field"><label>Conta</label><select id="fhContaFiltro" onchange="FinHistUI.renderLista()"></select></div>
-        <div class="field" style="flex:1;min-width:180px;"><label>Buscar na descrição</label><input type="text" id="fhBusca" placeholder="ex: giro, consorcio, financ..." oninput="FinHistUI.renderLista()" style="width:100%;"></div>
-        <label style="display:flex;gap:6px;align-items:center;font-size:13px;padding-bottom:8px;"><input type="checkbox" id="fhSoRecorrentes" checked onchange="FinHistUI.renderLista()"> só recorrentes (3+ meses, valor parecido)</label>
+        <div class="field"><label>Tipo</label>
+          <select id="fhCategoria" onchange="FinHistUI.renderLista()">
+            <option value="">Todos</option>
+            <option value="consorcio">Consórcio</option>
+            <option value="emprestimo">Empréstimo / financiamento</option>
+            <option value="capitalizacao">Título de capitalização</option>
+            <option value="outros">Outros</option>
+          </select></div>
+        <div class="field" style="flex:1;min-width:200px;"><label>Buscar (palavras ou valor)</label><input type="text" id="fhBusca" placeholder="ex: consórcio 673 · giro itaú · ourocap" oninput="FinHistUI.renderLista()" style="width:100%;"></div>
+      </div>
+      <div class="row" style="flex-wrap:wrap;gap:16px;margin-top:6px;">
+        <label style="display:flex;gap:6px;align-items:center;font-size:13px;"><input type="checkbox" id="fhSoAtivos" checked onchange="FinHistUI.renderLista()"> só em andamento (pagos nos últimos 2 meses)</label>
+        <label style="display:flex;gap:6px;align-items:center;font-size:13px;"><input type="checkbox" id="fhOcultarCad" checked onchange="FinHistUI.renderLista()"> ocultar os já cadastrados</label>
+        <label style="display:flex;gap:6px;align-items:center;font-size:13px;"><input type="checkbox" id="fhSoRecorrentes" onchange="FinHistUI.renderLista()"> só recorrentes (3+ meses, valor parecido)</label>
       </div>
       <div id="fhLista" style="margin-top:10px;"></div>
     </div>
@@ -1225,9 +1238,11 @@ footer strong{color:var(--text-dim);font-weight:700;letter-spacing:.02em;}
             <option value="Empréstimo">Empréstimo</option>
             <option value="Financiamento">Financiamento</option>
             <option value="Consórcio">Consórcio</option>
+            <option value="Título de capitalização">Título de capitalização</option>
           </select>
         </div>
         <div class="field" style="min-width:180px;"><label>Conta</label><select id="finConta" style="width:100%;"></select></div>
+        <div class="field" style="flex:1;min-width:220px;"><label>Palavras que aparecem no extrato (opcional)</label><input type="text" id="finPadrao" placeholder="ex: PARCELA GIRO — se vazio, usa o nome" style="width:100%;"></div>
       </div>
       <div class="row" style="flex-wrap:wrap;gap:10px;margin-top:8px;">
         <div class="field" style="flex:1;min-width:220px;"><label>Código do plano de contas</label><div id="finCodigoWrap"></div></div>
@@ -1242,7 +1257,11 @@ footer strong{color:var(--text-dim);font-weight:700;letter-spacing:.02em;}
     </div>
 
     <div class="panel">
-      <h2>Financiamentos ativos</h2>
+      <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <h2 style="margin:0;">Financiamentos ativos</h2>
+        <button class="btn secondary small" onclick="Financiamentos.sincronizar()" title="Procura no extrato as parcelas já pagas e atualiza o contador (também roda a cada importação)">↻ Sincronizar com o extrato</button>
+      </div>
+      <p class="muted" style="font-size:12px;margin:6px 0 10px;">As parcelas são reconhecidas sozinhas a cada importação (pelo nome no extrato e, quando houver, pelo "03/48" da descrição — o valor pode mudar de mês para mês). Use o botão se algum contador estiver atrasado.</p>
       <div id="finListaAtivos"></div>
     </div>
 
@@ -1442,7 +1461,7 @@ footer strong{color:var(--text-dim);font-weight:700;letter-spacing:.02em;}
 <footer>
   <strong>Yampex</strong> · Gestão Financeira — Explosão Alimentos<br>
   <span>Conciliação bancária, previsões e análise de resultado. Dados armazenados na sua Planilha Google via Apps Script.</span><br>
-  <span class="versao-html" id="rodapeVersao" title="Versão do Yampex (arquivo Yampex_2.7.1.html)">Versão 2.7.1</span>
+  <span class="versao-html" id="rodapeVersao" title="Versão do Yampex (arquivo Yampex_2.8.0.html)">Versão 2.8.0</span>
 </footer>
 
 <div class="toast-wrap" id="toastWrap"></div>
@@ -1624,10 +1643,15 @@ footer strong{color:var(--text-dim);font-weight:700;letter-spacing:.02em;}
     <div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:8px;">
       <div class="field" style="flex:1;min-width:200px;"><label>Nome</label><input type="text" id="fhNome" style="width:100%;"></div>
       <div class="field" style="min-width:150px;"><label>Tipo</label>
-        <select id="fhTipo" style="width:100%;"><option value="Empréstimo">Empréstimo</option><option value="Financiamento">Financiamento</option><option value="Consórcio">Consórcio</option></select></div>
+        <select id="fhTipo" style="width:100%;"><option value="Empréstimo">Empréstimo</option><option value="Financiamento">Financiamento</option><option value="Consórcio">Consórcio</option><option value="Título de capitalização">Título de capitalização</option></select></div>
       <div class="field" style="flex:1;min-width:240px;"><label>Código do plano de contas</label><div id="fhCodigoWrap"></div></div>
       <div class="field" style="width:130px;"><label>Variação de valor aceita (%)</label><input type="number" min="0" max="50" step="1" id="fhTol" value="10" style="width:100%;" oninput="FinHistUI.paramMudou()"></div>
     </div>
+    <div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:8px;">
+      <div class="field" style="flex:1;min-width:260px;"><label>Palavras do extrato que identificam este contrato</label><input type="text" id="fhPadrao" style="width:100%;"></div>
+      <div class="field hidden" id="fhQtdWrap" style="width:230px;"><label>Contratos iguais a cadastrar</label><input type="number" min="1" step="1" id="fhQtd" style="width:100%;" oninput="FinHistUI.paramMudou()"></div>
+    </div>
+    <div id="fhQtdAviso" class="muted hidden" style="font-size:12px;margin-top:4px;"></div>
     <div id="fhResumo" style="margin-top:12px;font-size:13.5px;"></div>
     <div style="overflow:auto;max-height:42vh;margin-top:8px;">
       <table>
@@ -3148,7 +3172,10 @@ const Importar = {
             `Parcela de "${p.nome}" reconhecida automaticamente (${p.parcelaAtual}/${p.totalParcelas})${p.concluido ? ' — financiamento concluído! 🎉' : ''}.`
           ).join(' ')
         : '';
-      toast(`${res.importadas} transação(ões) importada(s). ${res.duplicadas} ignorada(s) por já existirem.${extraDiaValor}${extraPrevistas}${extraParcelas}`, 'ok');
+      const extraSinc = (res.financiamentosSincronizados && res.financiamentosSincronizados.length)
+        ? ' Parcelas reconhecidas: ' + res.financiamentosSincronizados.map(a => `${a.nome} ${a.de}→${a.para}/${a.total}`).join(' · ') + '.'
+        : '';
+      toast(`${res.importadas} transação(ões) importada(s). ${res.duplicadas} ignorada(s) por já existirem.${extraDiaValor}${extraPrevistas}${extraParcelas}${extraSinc}`, 'ok');
       await App.recarregarTransacoes();
       Importar.popularSelectContas();
       Conciliacao.popularFiltros();
@@ -5258,6 +5285,7 @@ const Financiamentos = {
     const totalParcelas = parseInt(document.getElementById('finTotalParcelas').value, 10);
     const parcelaAtual = parseInt(document.getElementById('finParcelaAtual').value || '0', 10) || 0;
     const proximaData = document.getElementById('finProximaData').value;
+    const padrao = (document.getElementById('finPadrao')?.value || '').trim();
     if (!nome) { toast('Informe o nome do financiamento.', 'err'); return; }
     if (!conta) { toast('Cadastre/importe ao menos uma conta antes (aba Importar).', 'err'); return; }
     if (!codigo) { toast('Escolha o código do plano de contas.', 'err'); return; }
@@ -5268,12 +5296,13 @@ const Financiamentos = {
     const periodicidadeDias = 30;
     try {
       const res = await Api.post('criarFinanciamento', {
-        nome, tipo, conta, codigo, valorParcela, totalParcelas, parcelaAtual, proximaData, periodicidadeDias
+        nome, tipo, conta, codigo, valorParcela, totalParcelas, parcelaAtual, proximaData, periodicidadeDias, padrao
       });
       State.financiamentos.push({
         id: res.id, nome, tipo, conta, codigo, valorParcela, totalParcelas, parcelaAtual,
-        proximaData, periodicidadeDias, ativo: parcelaAtual < totalParcelas, criadoEm: new Date().toISOString()
+        proximaData, periodicidadeDias, ativo: parcelaAtual < totalParcelas, criadoEm: new Date().toISOString(), padrao
       });
+      if (document.getElementById('finPadrao')) document.getElementById('finPadrao').value = '';
       document.getElementById('finNome').value = '';
       document.getElementById('finValorParcela').value = '';
       document.getElementById('finTotalParcelas').value = '';
@@ -5281,10 +5310,26 @@ const Financiamentos = {
       document.getElementById('finProximaData').value = '';
       this.render();
       Cache.agendar();
-      toast('Financiamento cadastrado — as próximas parcelas serão reconhecidas automaticamente ao importar o extrato.', 'ok');
+      toast('Financiamento cadastrado — procurando no extrato as parcelas já pagas…', 'ok');
+      this.sincronizar(true);
     } catch (e) {
       toast('Erro: ' + e.message, 'err');
     }
+  },
+
+  // Procura no extrato (já importado) as parcelas pagas de cada financiamento e atualiza os contadores.
+  async sincronizar(silencioso) {
+    try {
+      const res = await Api.post('sincronizarFinanciamentos', {});
+      if (res.atualizados && res.atualizados.length) {
+        await App.recarregarTransacoes();
+        this.render();
+        Conciliacao.render();
+        toast('Parcelas reconhecidas no extrato: ' + res.atualizados.map(a => `${a.nome} ${a.de} → ${a.para}/${a.total}`).join(' · '), 'ok');
+      } else if (!silencioso) {
+        toast('Tudo em dia: nenhuma parcela nova encontrada no extrato.', 'ok');
+      }
+    } catch (e) { toast('Erro ao sincronizar: ' + e.message, 'err'); }
   },
 
   // Marca a parcela atual como paga sem esperar o extrato — útil quando o reconhecimento
@@ -5334,6 +5379,7 @@ const Financiamentos = {
           <strong>${f.nome}</strong>
           <span class="muted">${f.tipo || ''} · ${contaNome(f.conta)} · <span class="mono">${f.codigo}</span>${info ? ' ' + info.nome : ''}</span>
         </div>
+        ${f.padrao ? `<div class="muted" style="font-size:11.5px;">reconhece no extrato: ${FinHistUI.esc(f.padrao)}</div>` : ''}
         <div class="fin-progress"><div class="fin-progress-bar" style="width:${pct.toFixed(1)}%"></div></div>
         <div class="muted-row">Parcela <strong>${f.parcelaAtual}/${f.totalParcelas}</strong> · pago até agora ${fmtMoeda(pago)} · falta pagar ${fmtMoeda(falta)}${f.proximaData ? ' · próxima parcela: ' + fmtData(f.proximaData) : ''}</div>
         <div class="row" style="margin-top:8px;gap:6px;">
@@ -5379,7 +5425,61 @@ const FinHist = {
     const ult = new Date(Date.UTC(ny, nm + 1, 0)).getUTCDate();
     return `${ny}-${String(nm + 1).padStart(2, '0')}-${String(Math.min(d, ult)).padStart(2, '0')}`;
   },
-  elegivel(t) { return t.valor < 0 && t.status !== 'Transferencia' && t.status !== 'Dividida' && t.data; },
+  elegivel(t) { return t.valor < 0 && t.status !== 'Transferencia' && t.status !== 'Dividida' && t.data
+    && String(t.chaveUnica).indexOf('|PREV-') === -1 && String(t.chaveUnica).indexOf('|TRANSF-') === -1; },
+
+  // "PARC 03/48", "03/48", "PARCELA 3 DE 48" -> {n, total}; ignora datas (10/11/2026) e dd/mm sem sentido (n > total)
+  parcelaDaDescricao(desc) {
+    const d = String(desc || '').toUpperCase();
+    let m = /(?:^|[^0-9/])(\d{1,3})\s*\/\s*(\d{1,3})(?![0-9/])/.exec(d);
+    if (!m) m = /(?:PARC(?:ELA)?|PREST(?:ACAO|AÇÃO)?)\.?\s*(\d{1,3})\s*DE\s*(\d{1,3})(?![0-9])/.exec(d);
+    if (!m) return null;
+    const n = Number(m[1]), total = Number(m[2]);
+    if (!(n >= 1) || !(total >= 2) || n > total) return null;
+    return { n, total };
+  },
+  // só confia no "n/total" quando a descrição parece de parcela (evita "PIX 05/06")
+  parcelaConfiavel(desc) {
+    const p = this.parcelaDaDescricao(desc);
+    if (!p) return null;
+    return /PARC|PREST|CONSORC|FINANC|EMPREST|CDC|GIRO|CREDITO|CAPITALIZ|LEASING|CONTRATO/.test(this.normSemNum(desc)) ? p : null;
+  },
+  normSemNum(s) { return String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase(); },
+
+  // consórcio / título de capitalização / empréstimo-financiamento / outros
+  categoria(desc) {
+    const n = this.normSemNum(desc);
+    if (/CONSORCI/.test(n)) return 'consorcio';
+    if (/CAPITALIZ|OUROCAP|SULACAP|BRASILCAP|TITULO CAP|PM CAP/.test(n)) return 'capitalizacao';
+    if (/EMPREST|FINANC|CDC|LEASING|GIRO|FINAME|PRONAMPE|BNDES|CREDITO|PRESTACAO|PARCELA|PARC\b|CONTRATO/.test(n)) return 'emprestimo';
+    return 'outros';
+  },
+  rotuloCategoria(c) { return { consorcio: 'Consórcio', capitalizacao: 'Capitalização', emprestimo: 'Empréstimo/financ.', outros: 'Outros' }[c] || ''; },
+
+  // separa os CONTRATOS que pagam com a mesma descrição: acompanha o valor mês a mês — cada pagamento
+  // do mês vai para o contrato cujo valor está mais perto (até tol); sobrou pagamento = outro contrato.
+  // Seis prestações iguais no mesmo dia = seis contratos.
+  contratos(list, tol) {
+    const porMes = new Map();
+    list.forEach(t => { const m = this.mesIdx(t.data); if (!porMes.has(m)) porMes.set(m, []); porMes.get(m).push(t); });
+    const tracks = [];
+    [...porMes.keys()].sort((a, b) => a - b).forEach(m => {
+      const arr = porMes.get(m).slice().sort((a, b) => Math.abs(b.valor) - Math.abs(a.valor));
+      const usados = new Set();
+      arr.forEach(t => {
+        const v = Math.abs(t.valor);
+        let best = null, bd = Infinity;
+        tracks.forEach(tr => {
+          if (usados.has(tr) || m - tr.lastMes > 3) return;
+          const d = Math.abs(v - tr.lastVal) / tr.lastVal;
+          if (d <= tol && d < bd) { bd = d; best = tr; }
+        });
+        if (!best) { best = { list: [], lastVal: v, lastMes: m, firstMes: m }; tracks.push(best); }
+        best.list.push(t); best.lastVal = v; best.lastMes = m; usados.add(best);
+      });
+    });
+    return tracks;
+  },
 
   // saídas que se repetem: agrupa por conta + descrição parecida (palavras iguais; números não contam,
   // então "BB GIRO FLEX PARC 03" e "BB GIRO FLEX PARC 04" caem no mesmo grupo)
@@ -5394,14 +5494,32 @@ const FinHist = {
       if (!c) { c = { conta: t.conta, tk, list: [] }; clusters.push(c); }
       c.list.push(t);
     });
-    return clusters.map(c => {
-      const list = c.list;
-      list.sort((a, b) => (a.data < b.data ? 1 : a.data > b.data ? -1 : 0)); // mais recente primeiro
-      const meses = new Set(list.map(t => this.mesIdx(t.data))).size;
-      const vals = list.map(t => Math.abs(t.valor));
-      const min = Math.min(...vals), max = Math.max(...vals);
-      return { chave: c.conta + '|' + c.tk.slice().sort().join(' '), conta: c.conta, list, meses, ultimo: list[0], min, max, estavel: max <= min * (1 + tol) + 0.005 };
-    }).sort((a, b) => b.meses - a.meses || (a.ultimo.data < b.ultimo.data ? 1 : -1));
+    const itens = [];
+    clusters.forEach(c => {
+      const tracks = this.contratos(c.list, tol);
+      // contratos idênticos (mesmo começo, mesmo fim, mesma quantidade de meses, valor igual) viram um item "N ×"
+      const conjuntos = [];
+      tracks.forEach(tr => {
+        const meses = new Set(tr.list.map(t => this.mesIdx(t.data))).size;
+        const cj = conjuntos.find(x => x.firstMes === tr.firstMes && x.lastMes === tr.lastMes && x.meses === meses
+          && Math.abs(x.lastVal - tr.lastVal) <= tr.lastVal * 0.005 + 0.01);
+        if (cj) cj.tracks.push(tr); else conjuntos.push({ firstMes: tr.firstMes, lastMes: tr.lastMes, meses, lastVal: tr.lastVal, tracks: [tr] });
+      });
+      conjuntos.forEach(cj => {
+        const list = [].concat(...cj.tracks.map(tr => tr.list));
+        list.sort((a, b) => (a.data < b.data ? 1 : a.data > b.data ? -1 : 0)); // mais recente primeiro
+        const vals = list.map(t => Math.abs(t.valor));
+        const min = Math.min(...vals), max = Math.max(...vals);
+        const todasDesc = [...new Set(list.map(t => t.descricao))];
+        itens.push({
+          chave: c.conta + '|' + c.tk.slice().sort().join(' ') + '|' + Math.round(cj.lastVal), conta: c.conta, list, meses: cj.meses,
+          ultimo: list[0], min, max, estavel: max <= min * (1 + tol) + 0.005, qtd: cj.tracks.length,
+          valorAtual: Math.abs(list[0].valor), categoria: this.categoria(list[0].descricao), todasDesc,
+          parc: this.parcelaConfiavel(list[0].descricao)
+        });
+      });
+    });
+    return itens.sort((a, b) => b.meses - a.meses || (a.ultimo.data < b.ultimo.data ? 1 : -1));
   },
 
   // Monta a linha do tempo das parcelas. p = { base, N, total, tolPct, transacoes }
@@ -5410,16 +5528,25 @@ const FinHist = {
     const tol = (p.tolPct == null ? this.TOL_PADRAO : p.tolPct) / 100;
     const V = Math.abs(base.valor), tk = this.tokens(base.descricao);
     const mb = this.mesIdx(base.data), diaBase = Number(base.data.slice(8));
+    // se a descrição traz "n/total" e o usuário confirmou esse mesmo número, usa a numeração do próprio extrato
+    const pBase = this.parcelaConfiavel(base.descricao);
+    const usaDesc = !!(pBase && pBase.n === N && pBase.total === total);
     const parecida = t => t.chaveUnica !== base.chaveUnica && t.conta === base.conta && this.elegivel(t)
       && Math.abs(Math.abs(t.valor) - V) <= V * tol + 0.005 && this.jaccard(this.tokens(t.descricao), tk) >= 0.6;
 
     let menorMes = Infinity;
-    transacoes.forEach(t => { if (t.conta === base.conta && t.data) menorMes = Math.min(menorMes, this.mesIdx(t.data)); });
+    (p.historico || transacoes).forEach(t => { if (t.conta === base.conta && t.data) menorMes = Math.min(menorMes, this.mesIdx(t.data)); });
 
     const porMes = new Map();
     let mesmoMesDaBase = 0, foraDoTotal = 0;
     transacoes.filter(parecida).forEach(t => {
       const m = this.mesIdx(t.data);
+      const pT = usaDesc ? this.parcelaConfiavel(t.descricao) : null;
+      if (pT && pT.total === total) {
+        if (pT.n === N) { mesmoMesDaBase++; return; }
+        if (!porMes.has(pT.n)) porMes.set(pT.n, []);
+        porMes.get(pT.n).push(t); return;
+      }
       if (m === mb) { mesmoMesDaBase++; return; }
       const parc = N + (m - mb);
       if (parc < 1 || parc > total) { foraDoTotal++; return; }
@@ -5460,6 +5587,7 @@ const FinHist = {
   tipoSugerido(desc) {
     const n = this.norm(desc);
     if (/CONSORCI/.test(n)) return 'Consórcio';
+    if (this.categoria(desc) === 'capitalizacao') return 'Título de capitalização';
     if (/FINANC|CDC|LEASING/.test(n)) return 'Financiamento';
     return 'Empréstimo';
   },
@@ -5487,37 +5615,69 @@ const FinHistUI = {
     sel.value = State.contas.some(c => c.contaId === atual) ? atual : '';
   },
 
-  jaCadastrado(g) {
-    const v = Math.abs(g.ultimo.valor);
-    return State.financiamentos.some(f => f.conta === g.ultimo.conta && Math.abs(f.valorParcela - v) <= v * 0.01 + 0.005
-      && (f.ativo !== false) && FinHist.jaccard(FinHist.tokens(f.nome), FinHist.tokens(g.ultimo.descricao)) > 0);
+  // quantos financiamentos já cadastrados correspondem a este item (mesma conta, valor até 12% e palavras do nome/padrão)
+  cadastrados(g) {
+    const v = g.valorAtual;
+    const dTk = FinHist.tokens(g.ultimo.descricao);
+    return State.financiamentos.filter(f => f.ativo !== false && f.conta === g.conta && f.valorParcela
+      && Math.abs(f.valorParcela - v) <= v * 0.12 + 0.01
+      && (() => { const ft = FinHist.tokens(f.padrao || f.nome); return ft.length && ft.every(x => dTk.includes(x)); })()).length;
+  },
+
+  // palavras da busca: texto (todas precisam aparecer) e números (valor do contrato)
+  casaBusca(g, termo) {
+    if (!termo) return true;
+    const hay = FinHist.norm(g.todasDesc.join(' ') + ' ' + FinHist.rotuloCategoria(g.categoria) + ' ' + contaNome(g.conta));
+    return termo.split(/\s+/).filter(Boolean).every(w => {
+      if (/^\d+([.,]\d+)?$/.test(w)) {
+        const n = parseFloat(w.replace(',', '.')), dec = /[.,]/.test(w);
+        return g.todasDesc && [g.valorAtual, g.min, g.max].some(x => dec ? Math.abs(x - n) < 0.011 : Math.floor(x) === Math.floor(n) || Math.abs(x - n) < 1);
+      }
+      return hay.includes(FinHist.norm(w));
+    });
   },
 
   renderLista() {
     const el = document.getElementById('fhLista');
     if (!el) return;
     const conta = document.getElementById('fhContaFiltro')?.value || '';
-    const termo = FinHist.norm(document.getElementById('fhBusca')?.value || '');
+    const cat = document.getElementById('fhCategoria')?.value || '';
+    // a busca aceita números: tira os dígitos só da parte de texto
+    const termo = String(document.getElementById('fhBusca')?.value || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9.,\s]/g, ' ').trim();
     const so = document.getElementById('fhSoRecorrentes')?.checked;
-    let gs = FinHist.grupos(State.transacoes, conta, FinHist.TOL_PADRAO);
-    if (so) gs = gs.filter(g => g.meses >= 3 && g.estavel);
-    if (termo) gs = gs.filter(g => FinHist.norm(g.ultimo.descricao).includes(termo));
-    const total = gs.length;
-    gs = gs.slice(0, 60);
-    this._grupos = gs;
+    const soAtivos = document.getElementById('fhSoAtivos')?.checked;
+    const ocultar = document.getElementById('fhOcultarCad')?.checked;
     if (!State.transacoes.length) { el.innerHTML = '<div class="empty-state">Importe um extrato primeiro.</div>'; return; }
-    if (!gs.length) { el.innerHTML = '<div class="empty-state">Nenhuma saída recorrente encontrada com esse filtro. Desmarque “só recorrentes” para ver tudo.</div>'; return; }
+    let gs = FinHist.grupos(State.transacoes, conta, FinHist.TOL_PADRAO);
+    // "em andamento": pagou no último mês ou no anterior ao último mês com movimento daquela conta
+    const ultimoMesConta = {};
+    State.transacoes.forEach(t => { if (t.data) { const m = FinHist.mesIdx(t.data); if (!(ultimoMesConta[t.conta] >= m)) ultimoMesConta[t.conta] = m; } });
+    gs.forEach(g => { g.ativo = FinHist.mesIdx(g.ultimo.data) >= (ultimoMesConta[g.conta] || 0) - 1; g.cad = this.cadastrados(g); });
+    if (so) gs = gs.filter(g => g.meses >= 3 && g.estavel);
+    if (cat) gs = gs.filter(g => g.categoria === cat);
+    if (soAtivos) gs = gs.filter(g => g.ativo);
+    if (ocultar) gs = gs.filter(g => g.cad < g.qtd);
+    if (termo) gs = gs.filter(g => this.casaBusca(g, termo));
+    gs.sort((a, b) => (b.ativo - a.ativo) || (b.meses - a.meses));
+    const total = gs.length;
+    gs = gs.slice(0, 80);
+    this._grupos = gs;
+    if (!gs.length) { el.innerHTML = '<div class="empty-state">Nada encontrado com esses filtros. Desmarque “só em andamento” ou “ocultar os já cadastrados” para ver mais.</div>'; return; }
     el.innerHTML = `<div style="overflow-x:auto;"><table>
-      <thead><tr><th>Descrição</th><th>Conta</th><th style="text-align:right;">Valor</th><th>Histórico</th><th></th></tr></thead>
+      <thead><tr><th>Descrição</th><th>Tipo</th><th>Conta</th><th style="text-align:right;">Valor</th><th>Histórico</th><th></th></tr></thead>
       <tbody>${gs.map((g, i) => {
         const u = g.ultimo;
-        const faixa = g.estavel ? fmtMoeda(Math.abs(u.valor)) : `${fmtMoeda(g.min)} a ${fmtMoeda(g.max)}`;
-        return `<tr>
-          <td>${this.esc(u.descricao)}${this.jaCadastrado(g) ? ' <span class="muted" style="font-size:11px;">· já cadastrado</span>' : ''}</td>
+        const faixa = g.estavel ? fmtMoeda(g.valorAtual) : `${fmtMoeda(g.min)} a ${fmtMoeda(g.max)}`;
+        const valor = (g.qtd > 1 ? `<strong>${g.qtd} ×</strong> ` : '') + faixa;
+        const cadTxt = g.cad ? ` <span class="muted" style="font-size:11px;">· ${g.cad >= g.qtd ? 'já cadastrado' : g.cad + ' de ' + g.qtd + ' já cadastrado(s)'}</span>` : '';
+        const parcTxt = g.parc ? ` <span class="muted" style="font-size:11px;">· no extrato: parcela ${g.parc.n}/${g.parc.total}</span>` : '';
+        return `<tr${g.ativo ? '' : ' class="muted"'}>
+          <td>${this.esc(u.descricao)}${parcTxt}${cadTxt}</td>
+          <td style="font-size:12px;white-space:nowrap;">${FinHist.rotuloCategoria(g.categoria)}</td>
           <td>${this.esc(contaNome(u.conta))}</td>
-          <td style="text-align:right;white-space:nowrap;">${faixa}</td>
-          <td class="muted" style="font-size:12px;white-space:nowrap;">${g.meses} ${g.meses === 1 ? 'mês' : 'meses'} · último ${fmtData(u.data)}</td>
-          <td style="text-align:right;"><button class="btn secondary small" onclick="FinHistUI.abrir(${i})">Cadastrar</button></td>
+          <td style="text-align:right;white-space:nowrap;">${valor}</td>
+          <td class="muted" style="font-size:12px;white-space:nowrap;">${g.meses} ${g.meses === 1 ? 'mês' : 'meses'} · último ${fmtData(u.data)}${g.ativo ? '' : ' · parou'}</td>
+          <td style="text-align:right;"><button class="btn secondary small" onclick="FinHistUI.abrir(${i})">Cadastrar${g.qtd > 1 ? ' ' + g.qtd : ''}</button></td>
         </tr>`;
       }).join('')}</tbody></table></div>
       ${total > gs.length ? `<p class="muted" style="font-size:12px;">Mostrando ${gs.length} de ${total} — use a busca para filtrar.</p>` : ''}`;
@@ -5531,9 +5691,15 @@ const FinHistUI = {
     const sel = document.getElementById('fhLanc');
     sel.innerHTML = g.list.map((t, k) => `<option value="${k}">${fmtData(t.data)} · ${fmtMoeda(Math.abs(t.valor))} · ${this.esc(t.descricao)}</option>`).join('');
     sel.value = '0';
-    document.getElementById('fhN').value = '';
-    document.getElementById('fhTotal').value = '';
+    document.getElementById('fhN').value = g.parc ? g.parc.n : '';
+    document.getElementById('fhTotal').value = g.parc ? g.parc.total : '';
     document.getElementById('fhTol').value = String(FinHist.TOL_PADRAO);
+    const restantes = Math.max(0, g.qtd - g.cad);
+    const qtdInicial = Math.max(1, restantes || g.qtd);
+    document.getElementById('fhQtd').value = String(qtdInicial);
+    document.getElementById('fhQtd').max = String(g.qtd);
+    document.getElementById('fhQtdWrap').classList.toggle('hidden', g.qtd <= 1);
+    document.getElementById('fhPadrao').value = FinHist.norm(g.ultimo.descricao);
     document.getElementById('fhClassificar').checked = true;
     const wrap = document.getElementById('fhCodigoWrap');
     const itens = codigosFolha();
@@ -5556,6 +5722,7 @@ const FinHistUI = {
     const b = this.base();
     if (!b) return;
     if (primeira) {
+      document.getElementById('fhPadrao').value = FinHist.norm(b.descricao);
       document.getElementById('fhNome').value = FinHist.nomeSugerido(b.descricao);
       document.getElementById('fhTipo').value = FinHist.tipoSugerido(b.descricao);
     }
@@ -5567,6 +5734,8 @@ const FinHistUI = {
   },
 
   paramMudou() { this._off = new Set(); this.recalcular(); },
+
+  qtd() { return this._grupo && this._grupo.qtd > 1 ? Math.max(1, Math.min(this._grupo.qtd, parseInt(document.getElementById('fhQtd').value, 10) || 1)) : 1; },
 
   alternar(p) { if (this._off.has(p)) this._off.delete(p); else this._off.add(p); this.recalcular(); },
 
@@ -5592,7 +5761,15 @@ const FinHistUI = {
       resumo.innerHTML = '<span class="muted">Informe o número desta parcela e o total de parcelas (o total precisa ser maior ou igual à parcela).</span>';
       return;
     }
-    const a = FinHist.analisar({ base: b, N, total, tolPct: tol, transacoes: State.transacoes });
+    const qtd = this.qtd();
+    const a = FinHist.analisar({ base: b, N, total, tolPct: tol, transacoes: this._grupo.list, historico: State.transacoes });
+    // vários contratos iguais pagam no mesmo mês: os pagamentos "a mais" do mês são os outros contratos, não sobra
+    if (qtd > 1) { a.rows.forEach(r => { if (r.extras) r.extras = Math.max(0, r.extras - (qtd - 1)); }); a.mesmoMesDaBase = Math.max(0, a.mesmoMesDaBase - (qtd - 1)); }
+    const av = document.getElementById('fhQtdAviso');
+    if (this._grupo.qtd > 1) {
+      av.classList.remove('hidden');
+      av.textContent = `Foram encontrados ${this._grupo.qtd} contratos iguais (mesmo valor e mesmas datas). Serão criados ${qtd} cadastros — "(1/${qtd})", "(2/${qtd})"… — todos na parcela ${N || '?'}/${total || '?'}. Se algum começou depois dos outros, cadastre separado ou ajuste a parcela depois no cartão.`;
+    } else av.classList.add('hidden');
     this._analise = a;
     this._valido = true;
     const r = FinHist.resumo(a, N, total, this._off);
@@ -5649,30 +5826,40 @@ const FinHistUI = {
     const classificar = document.getElementById('fhClassificar').checked;
     const marcadas = this._analise.rows.filter(x => (x.tipo === 'base' || x.tipo === 'achada') && !this._off.has(x.p)).map(x => x.tx);
     const pendentes = classificar ? marcadas.filter(t => t.status === 'Pendente') : [];
+    const padrao = (document.getElementById('fhPadrao').value || '').trim() || FinHist.norm(b.descricao);
+    const qtd = this.qtd();
 
     this.fechar();
-    Api.post('criarFinanciamento', {
-      nome, tipo, conta: b.conta, codigo, valorParcela, totalParcelas: total, parcelaAtual: r.parcelaAtual,
-      proximaData, periodicidadeDias: 30
-    }).then(res => {
-      State.financiamentos.push({
-        id: res.id, nome, tipo, conta: b.conta, codigo, valorParcela, totalParcelas: total, parcelaAtual: r.parcelaAtual,
-        proximaData, periodicidadeDias: 30, ativo: r.parcelaAtual < total, criadoEm: new Date().toISOString()
-      });
-      pendentes.forEach(t => {
-        const anterior = { codigo: t.codigo, status: t.status, regraAplicada: t.regraAplicada };
-        t.codigo = codigo; t.status = 'Conciliado'; t.regraAplicada = t.regraAplicada || 'Manual';
-        Fila.add({
-          action: 'conciliar',
-          payload: { chaveUnica: t.chaveUnica, codigo, status: 'Conciliado', tipo: t.tipo },
-          aoFalhar() { Object.assign(t, anterior); Conciliacao.render(); Cache.agendar(); }
+    (async () => {
+      try {
+        for (let k = 1; k <= qtd; k++) {
+          const nomeK = qtd > 1 ? `${nome} (${k}/${qtd})` : nome;
+          const res = await Api.post('criarFinanciamento', {
+            nome: nomeK, tipo, conta: b.conta, codigo, valorParcela, totalParcelas: total, parcelaAtual: r.parcelaAtual,
+            proximaData, periodicidadeDias: 30, padrao
+          });
+          State.financiamentos.push({
+            id: res.id, nome: nomeK, tipo, conta: b.conta, codigo, valorParcela, totalParcelas: total, parcelaAtual: r.parcelaAtual,
+            proximaData, periodicidadeDias: 30, ativo: r.parcelaAtual < total, criadoEm: new Date().toISOString(), padrao
+          });
+        }
+        pendentes.forEach(t => {
+          const anterior = { codigo: t.codigo, status: t.status, regraAplicada: t.regraAplicada };
+          t.codigo = codigo; t.status = 'Conciliado'; t.regraAplicada = t.regraAplicada || 'Manual';
+          Fila.add({
+            action: 'conciliar',
+            payload: { chaveUnica: t.chaveUnica, codigo, status: 'Conciliado', tipo: t.tipo },
+            aoFalhar() { Object.assign(t, anterior); Conciliacao.render(); Cache.agendar(); }
+          });
         });
-      });
-      Financiamentos.render();
-      if (pendentes.length) Conciliacao.render();
-      Cache.agendar();
-      toast(`Financiamento “${nome}” cadastrado: parcela ${r.parcelaAtual}/${total}` + (pendentes.length ? ` · ${pendentes.length} lançamento(s) classificado(s).` : '.'), 'ok');
-    }).catch(e => toast('Erro: ' + e.message, 'err'));
+        Financiamentos.render();
+        if (pendentes.length) Conciliacao.render();
+        Cache.agendar();
+        toast(`${qtd > 1 ? qtd + ' contratos de “' + nome + '” cadastrados' : 'Financiamento “' + nome + '” cadastrado'}: parcela ${r.parcelaAtual}/${total}` + (pendentes.length ? ` · ${pendentes.length} lançamento(s) classificado(s).` : '.'), 'ok');
+        // confere se já há parcelas mais novas no extrato
+        Financiamentos.sincronizar(true);
+      } catch (e) { toast('Erro: ' + e.message, 'err'); }
+    })();
   }
 };
 
